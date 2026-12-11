@@ -24614,7 +24614,15 @@
         "claudeArtifactToolSearchArtifacts": "制品",
         "claudeArtifactToolSearchPublish": "发布",
         "claudeArtifactToolSearchTokens": "令牌",
-        "claudeArtifactToolTitle": "Claude 的 Artifact 工具"
+        "claudeArtifactToolTitle": "Claude 的 Artifact 工具",
+        "composerSendKeyTitle": "发送消息快捷键",
+        "composerSendKeyCopy": "选择在聊天中使用 Enter 还是 {{shortcut}} 发送消息。选择 {{shortcut}} 时，按 Enter 换行，按 {{alternateShortcut}} 可临时切换加入队列或立即发送",
+        "composerSendKeyOptionEnter": "Enter",
+        "composerSendKeySearchEnter": "enter",
+        "composerSendKeySearchSend": "发送快捷键",
+        "composerSendKeySearchNewline": "换行",
+        "composerSendKeySearchShortcut": "cmd+enter",
+        "composerSendKeySearchCtrlEnter": "ctrl+enter"
       },
       "voice": {
         "dictationLanguage": {

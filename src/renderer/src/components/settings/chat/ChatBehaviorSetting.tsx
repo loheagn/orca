@@ -14,11 +14,17 @@ import { NativeChatIdleStopSetting } from './NativeChatIdleStopSetting'
 import { SearchableSetting } from '../section-layout/SearchableSetting'
 import { nativeChatQueueFollowUps } from '../../../../../shared/native-chat/input/composer/native-chat-follow-up-behavior'
 import {
+  nativeChatComposerSendKey,
   nativeChatMarksNewMessages,
   nativeChatScrollsToLatestOnSend,
   nativeChatShowsPromptSuggestions
 } from '../../../../../shared/native-chat/settings/native-chat-appearance-settings'
-import { SettingsSwitchRow } from '../form-controls/SettingsFormControls'
+import { getScreenSubmitShortcutLabel } from '@/lib/keyboard/screen-submit-shortcut'
+import {
+  SettingsRow,
+  SettingsSegmentedControl,
+  SettingsSwitchRow
+} from '../form-controls/SettingsFormControls'
 import type { SettingsHostScope } from '../host-scope/settings-host-scope'
 import { NativeChatHostSwitchSetting } from './NativeChatHostSwitchSetting'
 import { SettingsGroup } from '../section-layout/SettingsGroup'
@@ -67,6 +73,7 @@ export function ChatBehaviorSetting({
     entries.idleCompaction,
     entries.claudeArtifactTool,
     ...(hostQueuesMessages ? [entries.queueFollowUps] : []),
+    entries.composerSendKey,
     entries.scrollToLatestOnSend,
     entries.markNewMessages,
     entries.linkPreviews,
@@ -81,6 +88,7 @@ export function ChatBehaviorSetting({
   }
   const resumeOnRestartEnabled = settings.nativeChatResumeWorkOnRestart === true
   const queueFollowUps = nativeChatQueueFollowUps(settings)
+  const composerSendKey = nativeChatComposerSendKey(settings)
   const scrollToLatestOnSend = nativeChatScrollsToLatestOnSend(settings)
   const markNewMessages = nativeChatMarksNewMessages(settings)
   const linkPreviewsEnabled = settings.nativeChatLinkPreviews !== false
@@ -211,6 +219,36 @@ export function ChatBehaviorSetting({
           />
         </SearchableSetting>
       ) : null}
+      <SearchableSetting
+        {...entries.composerSendKey}
+        id={entries.composerSendKey.targetSectionId}
+        forceVisible={forceVisible}
+        className="max-w-none"
+      >
+        <SettingsRow
+          label={entries.composerSendKey.title}
+          description={entries.composerSendKey.description}
+          control={
+            <SettingsSegmentedControl
+              value={composerSendKey}
+              onChange={(nativeChatComposerSendKey) =>
+                updateSettings({ nativeChatComposerSendKey })
+              }
+              options={[
+                {
+                  value: 'enter',
+                  label: t('components.settings.nativeChat.composerSendKeyOptionEnter', 'Enter')
+                },
+                {
+                  value: 'mod-enter',
+                  label: getScreenSubmitShortcutLabel()
+                }
+              ]}
+              ariaLabel={entries.composerSendKey.title}
+            />
+          }
+        />
+      </SearchableSetting>
       <SearchableSetting
         {...entries.scrollToLatestOnSend}
         id={entries.scrollToLatestOnSend.targetSectionId}

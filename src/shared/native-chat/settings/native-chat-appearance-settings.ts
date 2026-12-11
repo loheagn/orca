@@ -19,6 +19,8 @@ export type NativeChatAppearanceSettings = {
 
 export type AgentDefaultSurface = 'chat' | 'terminal'
 
+export type NativeChatComposerSendKey = 'enter' | 'mod-enter'
+
 export type NativeChatGlobalSettings = {
   /** Unlisted agents follow this default; absent means terminal. */
   agentDefaultSurface?: AgentDefaultSurface
@@ -45,6 +47,8 @@ export type NativeChatGlobalSettings = {
   nativeChatPromptSuggestions?: boolean
   /** The computer, folder, branch and sign-in row under the composer; off for new profiles, on for older ones. */
   nativeChatComposerDetails?: boolean
+  /** Keyboard shortcut that sends messages in the chat composer; absent means enter. */
+  nativeChatComposerSendKey?: NativeChatComposerSendKey
 }
 
 /** Not written into default settings, so flipping this reaches everyone who never chose. */
@@ -214,4 +218,11 @@ export function nativeChatShowsPromptSuggestions(
   settings: { readonly nativeChatPromptSuggestions?: unknown } | null | undefined
 ): boolean {
   return settings?.nativeChatPromptSuggestions !== false
+}
+
+/** Absent or unknown values keep the default Enter-to-send behavior. */
+export function nativeChatComposerSendKey(
+  settings: { readonly nativeChatComposerSendKey?: unknown } | null | undefined
+): NativeChatComposerSendKey {
+  return settings?.nativeChatComposerSendKey === 'mod-enter' ? 'mod-enter' : 'enter'
 }

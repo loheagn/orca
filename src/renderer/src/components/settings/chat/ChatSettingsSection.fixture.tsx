@@ -1,6 +1,7 @@
 import { defineFixture } from '../../../component-fixtures/component-fixture'
 import { useAppStore } from '@/store/index'
 import { ChatSettingsSection } from './ChatSettingsSection'
+import { getChatBehaviorEntriesByKey } from './chat-behavior-search'
 import { getChatPermissionSearchEntry } from './chat-permission-search'
 import type { SettingsSearchEntry } from '../search/settings-search'
 import { ActiveSettingsSectionProvider } from '../section-layout/SettingsSection'
@@ -210,4 +211,16 @@ export const shellManyAgentsKeyboardFocus = defineFixture({
   setup: () => seedChatAgents(null, 2),
   render: () => <InSettingsShell />,
   interact: focusLastScrolledControl
+})
+
+export const shellSendKey = defineFixture({
+  width: 820,
+  store: { settingsSearchQuery: 'cmd+enter' },
+  render: () => <InSettingsShell searchEntries={[getChatBehaviorEntriesByKey().composerSendKey]} />
+})
+
+export const shellSendKeyNarrow = defineFixture({
+  width: 390,
+  store: { settingsSearchQuery: 'cmd+enter' },
+  render: () => <InSettingsShell searchEntries={[getChatBehaviorEntriesByKey().composerSendKey]} />
 })
