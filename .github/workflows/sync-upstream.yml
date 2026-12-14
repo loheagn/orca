@@ -1,0 +1,64 @@
+name: Sync upstream main
+
+on:
+  schedule:
+    # Every day at 08:00 Asia/Shanghai (00:00 UTC)
+    - cron: '0 0 * * *'
+  workflow_dispatch:
+
+concurrency:
+  group: sync-upstream-main
+  cancel-in-progress: false
+
+permissions:
+  contents: write
+
+jobs:
+  sync:
+    if: github.repository == 'loheagn/orca'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - name: Checkout fork main
+        uses: actions/checkout@v6
+        with:
+          ref: main
+          fetch-depth: 0
+          persist-credentials: false
+
+      - name: Fetch and merge upstream main
+        env:
+          UPSTREAM_SYNC_TOKEN: ${{ secrets.UPSTREAM_SYNC_TOKEN }}
+          GITHUB_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+
+          git remote add upstream https://github.com/stablyai/orca.git
+          git fetch --no-tags upstream main
+
+          if git merge-base --is-ancestor upstream/main HEAD; then
+            echo "Already up to date with stablyai/orca:main."
+            exit 0
+          fi
+
+          if ! git merge --no-edit -m "chore: sync upstream main [skip ci]" upstream/main; then
+            echo "::error::Merge conflict while merging stablyai/orca:main into main. Conflicting files:"
+            git diff --name-only --diff-filter=U || true
+            exit 1
+          fi
+
+          PUSH_TOKEN="${UPSTREAM_SYNC_TOKEN:-$GITHUB_TOKEN}"
+          AUTH_HEADER="AUTHORIZATION: basic $(printf 'x-access-token:%s' "$PUSH_TOKEN" | base64 | tr -d '\n')"
+
+          if ! GIT_CONFIG_COUNT=1 \
+               GIT_CONFIG_KEY_0="http.https://github.com/.extraheader" \
+               GIT_CONFIG_VALUE_0="$AUTH_HEADER" \
+               git push origin main; then
+            if [ -z "${UPSTREAM_SYNC_TOKEN:-}" ]; then
+              echo "::error::Push failed. Upstream likely modified .github/workflows/*, which GITHUB_TOKEN cannot push. Configure repository secret UPSTREAM_SYNC_TOKEN with a PAT that has workflow write permission."
+            fi
+            exit 1
+          fi
