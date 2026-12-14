@@ -12,6 +12,7 @@ concurrency:
 
 permissions:
   contents: write
+  actions: write
 
 jobs:
   sync:
@@ -27,6 +28,7 @@ jobs:
           persist-credentials: false
 
       - name: Fetch and merge upstream main
+        id: sync
         env:
           UPSTREAM_SYNC_TOKEN: ${{ secrets.UPSTREAM_SYNC_TOKEN }}
           GITHUB_TOKEN: ${{ github.token }}
@@ -41,6 +43,7 @@ jobs:
 
           if git merge-base --is-ancestor upstream/main HEAD; then
             echo "Already up to date with stablyai/orca:main."
+            echo "merged=false" >> "$GITHUB_OUTPUT"
             exit 0
           fi
 
@@ -62,3 +65,30 @@ jobs:
             fi
             exit 1
           fi
+
+          echo "merged=true" >> "$GITHUB_OUTPUT"
+
+      - name: Disable active upstream workflows
+        env:
+          GH_TOKEN: ${{ github.token }}
+          MERGED: ${{ steps.sync.outputs.merged }}
+        run: |
+          set -euo pipefail
+
+          # Give GitHub a moment to register any newly pushed workflow files.
+          if [ "$MERGED" = "true" ]; then
+            sleep 5
+          fi
+
+          disabled=0
+          while IFS=$'\t' read -r id path; do
+            [ -z "$id" ] && continue
+            echo "Disabling upstream workflow: ${path} (${id})"
+            gh api -X PUT "repos/${GITHUB_REPOSITORY}/actions/workflows/${id}/disable"
+            disabled=$((disabled + 1))
+          done < <(
+            gh api --paginate "repos/${GITHUB_REPOSITORY}/actions/workflows" \
+              --jq '.workflows[] | select((.path | startswith(".github/workflows/")) and .path != ".github/workflows/sync-upstream.yml" and .state == "active") | "\(.id)\t\(.path)"'
+          )
+
+          echo "Disabled ${disabled} active upstream workflow(s)."
