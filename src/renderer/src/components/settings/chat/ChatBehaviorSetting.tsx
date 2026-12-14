@@ -11,6 +11,7 @@ import { useAppStore } from '../../../store/index'
 import { ChatPermissionSetting } from './ChatPermissionSetting'
 import { NativeChatShellEnvironmentSetting } from './NativeChatShellEnvironmentSetting'
 import { NativeChatIdleStopSetting } from './NativeChatIdleStopSetting'
+import { NativeChatWorktreeInferenceSetting } from './NativeChatWorktreeInferenceSetting'
 import { SearchableSetting } from '../section-layout/SearchableSetting'
 import { nativeChatQueueFollowUps } from '../../../../../shared/native-chat/input/composer/native-chat-follow-up-behavior'
 import {
@@ -81,7 +82,8 @@ export function ChatBehaviorSetting({
     entries.composerMarkdown,
     entries.composerDetails,
     entries.promptSuggestions,
-    entries.shellEnvironment
+    entries.shellEnvironment,
+    entries.worktreeInference
   ]
   if (!forceVisible && !matchesSettingsSearch(query, rows)) {
     return null
@@ -360,6 +362,19 @@ export function ChatBehaviorSetting({
           settings={settings}
           updateSettings={updateSettings}
           hostScope={hostScope}
+        />
+      </SearchableSetting>
+      <SearchableSetting
+        {...entries.worktreeInference}
+        id={entries.worktreeInference.targetSectionId}
+        forceVisible={forceVisible}
+        className="max-w-none"
+      >
+        <NativeChatWorktreeInferenceSetting
+          settings={settings}
+          updateSettings={updateSettings}
+          title={entries.worktreeInference.title}
+          description={entries.worktreeInference.description ?? ''}
         />
       </SearchableSetting>
     </SettingsGroup>

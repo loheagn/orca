@@ -5,6 +5,11 @@ import type {
   NativeChatTurnLifecycle
 } from '../../../shared/native-chat/native-chat-types'
 import type { GrokTranscriptLookup } from '../../../shared/native-chat/grok-transcript-lookup'
+import type {
+  OpenRouterWorktreeConfig,
+  SessionWorktreeInferenceRequest,
+  SessionWorktreeInferenceResult
+} from '../../../shared/native-chat/worktree-inference/session-worktree-inference'
 
 // notFound marks a not-yet-on-disk miss (retry-worthy) vs a real read/parse error (#8401).
 export type NativeChatReadSessionResult =
@@ -97,4 +102,11 @@ export type NativeChatApi = {
   resolveGrokTranscriptPath?: (lookup: GrokTranscriptLookup) => Promise<string | null>
   /** A local structured chat's last failed naming output; null when none or not local. */
   getConversationNameFailureOutput: (sessionId: string) => Promise<string | null>
+  /** Infer the active git worktree path for a chat session using OpenRouter. */
+  inferSessionWorktree?: (
+    request: SessionWorktreeInferenceRequest
+  ) => Promise<SessionWorktreeInferenceResult>
+  getWorktreeInferenceConfig?: () => Promise<OpenRouterWorktreeConfig>
+  saveWorktreeInferenceApiKey?: (apiKey: string) => Promise<OpenRouterWorktreeConfig>
+  clearWorktreeInferenceApiKey?: () => Promise<OpenRouterWorktreeConfig>
 }

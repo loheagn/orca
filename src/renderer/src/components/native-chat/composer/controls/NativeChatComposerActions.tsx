@@ -29,6 +29,10 @@ import { NativeChatComposerGoalChip } from './NativeChatComposerGoalChip'
 import { NativeChatComposerPrimaryButton } from './NativeChatComposerPrimaryButton'
 import { NativeChatAttachButton } from './NativeChatAttachButton'
 import { NativeChatDictationButton } from './NativeChatDictationButton'
+import {
+  NativeChatOpenWorktreeButton,
+  NativeChatOpenWorktreeContextValue
+} from './NativeChatOpenWorktreeButton'
 import { NativeChatContextUsageRing } from '../../usage/NativeChatContextUsageRing'
 import type { NativeChatContextUsageSummary } from '../../../../../../shared/native-chat/native-chat-context-usage-summary'
 import type { NativeChatOptionPickerRequest } from '../../session/options/controls/native-chat-option-picker-request'
@@ -123,6 +127,7 @@ export const NativeChatComposerActions = memo(function NativeChatComposerActions
   const saveReason =
     editSession && sendDisabled && saveReasonId ? editSession.saveBlockedReason : undefined
   const roomReplies = useContext(NativeChatRoomContext)?.replies
+  const openWorktreeContext = useContext(NativeChatOpenWorktreeContextValue)
   const mode = useNativeChatPlanMode({
     surface: sessionOptionsSurface,
     snapshot: sessionOptionsSnapshot,
@@ -254,6 +259,15 @@ export const NativeChatComposerActions = memo(function NativeChatComposerActions
         />
       )
     },
+    ...(openWorktreeContext
+      ? [
+          {
+            id: 'open-worktree-vscode',
+            priority: 4,
+            content: <NativeChatOpenWorktreeButton {...openWorktreeContext} />
+          }
+        ]
+      : []),
     ...(mode
       ? [
           {

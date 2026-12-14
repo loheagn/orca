@@ -49,6 +49,8 @@ export type NativeChatGlobalSettings = {
   nativeChatComposerDetails?: boolean
   /** Keyboard shortcut that sends messages in the chat composer; absent means enter. */
   nativeChatComposerSendKey?: NativeChatComposerSendKey
+  /** OpenRouter model id used to infer a session's active worktree path for VS Code opening. */
+  nativeChatWorktreeInferenceModel?: string
 }
 
 /** Not written into default settings, so flipping this reaches everyone who never chose. */
@@ -225,4 +227,12 @@ export function nativeChatComposerSendKey(
   settings: { readonly nativeChatComposerSendKey?: unknown } | null | undefined
 ): NativeChatComposerSendKey {
   return settings?.nativeChatComposerSendKey === 'mod-enter' ? 'mod-enter' : 'enter'
+}
+
+export function nativeChatWorktreeInferenceModel(
+  settings: { readonly nativeChatWorktreeInferenceModel?: unknown } | null | undefined,
+  defaultModel: string
+): string {
+  const value = settings?.nativeChatWorktreeInferenceModel
+  return typeof value === 'string' && value.trim().length > 0 ? value.trim() : defaultModel
 }

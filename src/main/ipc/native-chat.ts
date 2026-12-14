@@ -19,6 +19,7 @@ import type { IpcHandleRegistrar } from './lazy-ipc-handle-group'
 import { resolveSessionFilePath } from '../native-chat/session-file-resolver'
 import type { GrokTranscriptLookup } from '../../shared/native-chat/grok-transcript-lookup'
 import { HOST_COPY } from '../../shared/host-copy/host-copy'
+import { registerNativeChatWorktreeInferenceHandlers } from './native-chat-worktree-inference-handlers'
 
 export type NativeChatReadSessionArgs = {
   agent: AgentType
@@ -292,6 +293,7 @@ export function registerNativeChatHandleChannels(ipc: IpcHandleRegistrar = ipcMa
     const naming = getStructuredAgentSessionHost()?.deps.conversationNaming
     return typeof sessionId === 'string' ? (naming?.failureOutput(sessionId) ?? null) : null
   })
+  registerNativeChatWorktreeInferenceHandlers(ipc)
 }
 
 export function handleNativeChatSubscribeEvent(

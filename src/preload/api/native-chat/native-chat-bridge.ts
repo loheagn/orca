@@ -8,6 +8,11 @@ import type {
 import type { PreloadApi } from '../../api-types'
 import type { AgentType } from '../../../shared/agent-status/contracts/agent-status-types'
 import type { GrokTranscriptLookup } from '../../../shared/native-chat/grok-transcript-lookup'
+import type {
+  OpenRouterWorktreeConfig,
+  SessionWorktreeInferenceRequest,
+  SessionWorktreeInferenceResult
+} from '../../../shared/native-chat/worktree-inference/session-worktree-inference'
 import {
   NATIVE_CHAT_VISUAL_GUEST_THEME_PUBLISH,
   type NativeChatVisualTheme
@@ -83,5 +88,15 @@ export const nativeChatApi = {
   }): Promise<{ png: Uint8Array; width: number; height: number }> =>
     ipcRenderer.invoke('nativeChat:captureFrame', rect),
   getConversationNameFailureOutput: (sessionId: string): Promise<string | null> =>
-    ipcRenderer.invoke('nativeChat:conversationNameFailureOutput', sessionId)
+    ipcRenderer.invoke('nativeChat:conversationNameFailureOutput', sessionId),
+  inferSessionWorktree: (
+    request: SessionWorktreeInferenceRequest
+  ): Promise<SessionWorktreeInferenceResult> =>
+    ipcRenderer.invoke('nativeChat:inferSessionWorktree', request),
+  getWorktreeInferenceConfig: (): Promise<OpenRouterWorktreeConfig> =>
+    ipcRenderer.invoke('nativeChat:getWorktreeInferenceConfig'),
+  saveWorktreeInferenceApiKey: (apiKey: string): Promise<OpenRouterWorktreeConfig> =>
+    ipcRenderer.invoke('nativeChat:saveWorktreeInferenceApiKey', apiKey),
+  clearWorktreeInferenceApiKey: (): Promise<OpenRouterWorktreeConfig> =>
+    ipcRenderer.invoke('nativeChat:clearWorktreeInferenceApiKey')
 } satisfies PreloadApi['nativeChat']
