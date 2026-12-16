@@ -1,4 +1,4 @@
-import { useContext } from 'react'
+import { useCallback, useContext, useRef, useState } from 'react'
 import { NativeChatInSubagentSheet } from '../../subagents/native-chat-subagent-sheet-context'
 import { cn } from '@/lib/class-names'
 import { quietBotAnswer } from '../../../../../../shared/bot-quiet-result'
@@ -20,6 +20,7 @@ import { NATIVE_CHAT_ROW_LANDING_RING } from './native-chat-row-landing-ring'
 import { NativeChatAgentControls } from '../actions/NativeChatAgentControls'
 import { NativeChatImageAttachments } from '../../media/images/NativeChatImageAttachments'
 import { NativeChatForkAction } from '../actions/NativeChatForkAction'
+import { NativeChatShareAction } from '../actions/NativeChatShareAction'
 import type { useNativeChatWorkRun } from '../../tools/runs/use-native-chat-work-run'
 import { useTranslate } from '@/i18n/use-translate'
 import { NativeChatGalleryMessageContext } from '../../media/images/gallery/native-chat-image-gallery-context'
@@ -80,12 +81,16 @@ export function NativeChatAssistantMessageRow({
   // a turn they belong to its holder, which may draw only images when folding hid its words.
   // A subagent's sheet is read-only history: its rows offer no turn actions.
   const inSheet = useContext(NativeChatInSubagentSheet)
+  const exportBodyRef = useRef<HTMLDivElement | null>(null)
+  const getExportRoot = useCallback(() => exportBodyRef.current, [])
+  const [shareActive, setShareActive] = useState(false)
   const showControls =
     !isSystem &&
     !inSheet &&
     (endsResponse ?? (words.length > 0 && !continuesTurn)) &&
     (words.length > 0 || hasImages) &&
     activeTurnIsWorking !== true
+  const keepControlsVisible = fork?.pendingItemId === message.id || shareActive
 
   return (
     <div
@@ -100,38 +105,40 @@ export function NativeChatAssistantMessageRow({
         // While an earlier reply's actions show in the gap below, its ring takes them in too.
         showControls &&
           !latestResponse &&
-          (fork?.pendingItemId === message.id
+          (keepControlsVisible
             ? 'can-hover:after:-bottom-4'
             : 'can-hover:hover:after:-bottom-4 can-hover:has-[:focus-visible]:after:-bottom-4'),
         isSystem && 'text-xs text-chat-foreground-faint'
       )}
     >
-      <NativeChatImageAttachments
-        blocks={prose}
-        runtimeContext={runtimeContext}
-        enablePreview={runtimeContext !== undefined}
-      />
-      {shownWords ? (
-        <NativeChatPacedMarkdown
-          rowKey={message.id}
-          data-native-chat-find-entry={isSystem ? undefined : message.id}
-          savedRevision={message.journalRevision}
-          content={shownWords}
-          variant="document"
-          className="text-sm"
-          renderCodeBlock={isSystem ? NativeChatPlainCodeBlock : NativeChatCodeBlock}
-          linkifyFilePaths
-          {...(isSystem ? {} : NATIVE_CHAT_QUOTE_SOURCE_PROPS)}
-          visualMessageId={message.role === 'assistant' ? message.id : undefined}
-          // Only the live turn’s prose frontier can be mid-sentence; structured rows have no per-row streaming flag.
-          streaming={streaming}
+      <div ref={exportBodyRef}>
+        <NativeChatImageAttachments
+          blocks={prose}
+          runtimeContext={runtimeContext}
+          enablePreview={runtimeContext !== undefined}
         />
-      ) : null}
-      {quiet.nothingToReport ? (
-        <p className="text-xs text-chat-foreground-faint">
-          {t('bots.chat.nothingToReport', 'Nothing to report')}
-        </p>
-      ) : null}
+        {shownWords ? (
+          <NativeChatPacedMarkdown
+            rowKey={message.id}
+            data-native-chat-find-entry={isSystem ? undefined : message.id}
+            savedRevision={message.journalRevision}
+            content={shownWords}
+            variant="document"
+            className="text-sm"
+            renderCodeBlock={isSystem ? NativeChatPlainCodeBlock : NativeChatCodeBlock}
+            linkifyFilePaths
+            {...(isSystem ? {} : NATIVE_CHAT_QUOTE_SOURCE_PROPS)}
+            visualMessageId={message.role === 'assistant' ? message.id : undefined}
+            // Only the live turn’s prose frontier can be mid-sentence; structured rows have no per-row streaming flag.
+            streaming={streaming}
+          />
+        ) : null}
+        {quiet.nothingToReport ? (
+          <p className="text-xs text-chat-foreground-faint">
+            {t('bots.chat.nothingToReport', 'Nothing to report')}
+          </p>
+        ) : null}
+      </div>
       {/* Tool runs rebuild and reorder their images as reads finish. */}
       {toolRun ? (
         <NativeChatGalleryMessageContext value={null}>
@@ -145,11 +152,20 @@ export function NativeChatAssistantMessageRow({
           timestamp={message.timestamp}
           onScrollToTop={scrollToTop}
           action={fork ? <NativeChatForkAction itemId={message.id} fork={fork} /> : null}
+          share={
+            <NativeChatShareAction
+              getExportRoot={getExportRoot}
+              markdown={words}
+              timestamp={message.timestamp}
+              author={props.agentName}
+              onActiveChange={setShareActive}
+            />
+          }
           hoverStrip={!latestResponse}
           // Where a pointer hovers, an earlier reply's row takes no height: a 16px strip in the block
-          // gap below, shown on hover or keyboard focus (or while its fork is pending). It spans the
-          // row, so a pointer moving down from anywhere on the reply keeps it shown. Its 24px buttons
-          // overhang the strip evenly, so while shown it sits above the next row, and their focus
+          // gap below, shown on hover or keyboard focus (or while its fork/share action is active). It
+          // spans the row, so a pointer moving down from anywhere on the reply keeps it shown. Its 24px
+          // buttons overhang the strip evenly, so while shown it sits above the next row, and their focus
           // rings draw inside them rather than over the reply's last line.
           className={cn(
             // Inline under the words it leaves a gap above, as the strip in the gap below already has.
@@ -157,7 +173,7 @@ export function NativeChatAssistantMessageRow({
             !latestResponse &&
               'can-hover:absolute can-hover:mt-0 can-hover:inset-x-0 can-hover:top-full can-hover:h-4 can-hover:w-auto can-hover:[&_button]:ring-inset group-hover:z-10 [.group:has(:focus-visible)_&]:z-10',
             !latestResponse &&
-              (fork?.pendingItemId === message.id
+              (keepControlsVisible
                 ? 'z-10'
                 : 'transition-opacity can-hover:pointer-events-none can-hover:opacity-0 group-hover:pointer-events-auto group-hover:opacity-100 [.group:has(:focus-visible)_&]:pointer-events-auto [.group:has(:focus-visible)_&]:opacity-100')
           )}

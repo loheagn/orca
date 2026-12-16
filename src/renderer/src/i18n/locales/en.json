@@ -23743,6 +23743,16 @@
         "copied": "Copied",
         "copy": "Copy message"
       },
+      "share": {
+        "action": "Share",
+        "exportPdf": "Export as PDF",
+        "exportPng": "Export as PNG",
+        "exportingPdf": "Exporting PDF…",
+        "exportingPng": "Exporting PNG…",
+        "exportedTo": "Exported to {{value0}}",
+        "exportPdfFailed": "Failed to export PDF",
+        "exportPngFailed": "Failed to export PNG"
+      },
       "scrollMessageToTop": "Scroll this message to top",
       "loadingEarlier": "Loading…",
       "loadEarlier": "Load earlier messages",

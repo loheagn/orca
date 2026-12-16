@@ -18,6 +18,7 @@ export function NativeChatAgentControls({
   timestamp,
   onScrollToTop,
   action,
+  share,
   hoverStrip = false,
   className
 }: {
@@ -28,6 +29,8 @@ export function NativeChatAgentControls({
   onScrollToTop: () => void
   /** A row action of its own, drawn beside Copy (Fork). */
   action?: React.ReactNode
+  /** Share/export control for this reply (PDF / PNG). */
+  share?: React.ReactNode
   /** Drawn over the gap below where a pointer hovers; a "New" line under it leaves it room. */
   hoverStrip?: boolean
   className?: string
@@ -68,6 +71,7 @@ export function NativeChatAgentControls({
         />
       ) : null}
       {action}
+      {share}
       <Tooltip>
         <TooltipTrigger asChild aria-describedby={undefined}>
           <button

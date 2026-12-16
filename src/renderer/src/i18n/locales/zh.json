@@ -22401,6 +22401,16 @@
         "copied": "已复制",
         "copy": "复制消息"
       },
+      "share": {
+        "action": "分享",
+        "exportPdf": "导出为 PDF",
+        "exportPng": "导出为 PNG",
+        "exportingPdf": "正在导出 PDF…",
+        "exportingPng": "正在导出 PNG…",
+        "exportedTo": "已导出至 {{value0}}",
+        "exportPdfFailed": "导出 PDF 失败",
+        "exportPngFailed": "导出 PNG 失败"
+      },
       "scrollMessageToTop": "将此消息滚动到顶部",
       "loadingEarlier": "正在加载…",
       "loadEarlier": "加载更早的消息",

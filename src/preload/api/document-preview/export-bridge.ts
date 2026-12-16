@@ -4,5 +4,7 @@ import type { PdfExportResult } from '../../../shared/document-preview/pdf-expor
 
 export const exportApi = {
   htmlToPdf: (args: { html: string; title: string }): Promise<PdfExportResult> =>
-    ipcRenderer.invoke('export:html-to-pdf', args)
+    ipcRenderer.invoke('export:html-to-pdf', args),
+  htmlToPng: (args: { html: string; title: string; width?: number }): Promise<PdfExportResult> =>
+    ipcRenderer.invoke('export:html-to-png', args)
 } satisfies PreloadApi['export']

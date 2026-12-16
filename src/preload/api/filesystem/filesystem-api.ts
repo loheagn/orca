@@ -53,6 +53,7 @@ import type {
 
 export type ExportApi = {
   htmlToPdf: (args: { html: string; title: string }) => Promise<PdfExportResult>
+  htmlToPng: (args: { html: string; title: string; width?: number }) => Promise<PdfExportResult>
 }
 
 export type FilesystemApi = {
