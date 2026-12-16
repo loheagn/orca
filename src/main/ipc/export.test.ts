@@ -1,17 +1,31 @@
+import path from 'node:path'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
-const { mockShowSaveDialog, mockWriteFile, mockHtmlToPdf, mockHtmlToPng } = vi.hoisted(() => ({
+const {
+  mockShowSaveDialog,
+  mockWriteFile,
+  mockMkdir,
+  mockHtmlToPdf,
+  mockHtmlToPng,
+  mockWriteClipboardPng,
+  mockGetPath
+} = vi.hoisted(() => ({
   mockShowSaveDialog: vi.fn(),
   mockWriteFile: vi.fn(),
+  mockMkdir: vi.fn(),
   mockHtmlToPdf: vi.fn(),
-  mockHtmlToPng: vi.fn()
+  mockHtmlToPng: vi.fn(),
+  mockWriteClipboardPng: vi.fn(),
+  mockGetPath: vi.fn()
 }))
 
 vi.mock('node:fs/promises', () => ({
+  mkdir: mockMkdir,
   writeFile: mockWriteFile
 }))
 
 vi.mock('electron', () => ({
+  app: { getPath: mockGetPath },
   BrowserWindow: { fromWebContents: () => undefined },
   dialog: { showSaveDialog: mockShowSaveDialog },
   ipcMain: {
@@ -29,7 +43,15 @@ vi.mock('../lib/html-to-png', () => ({
   htmlToPng: mockHtmlToPng
 }))
 
-import { registerExportHandlers } from './export'
+vi.mock('../window/clipboard/clipboard-formats', () => ({
+  writeClipboardPng: mockWriteClipboardPng
+}))
+
+import {
+  DEFAULT_EXPORT_DIR_NAME,
+  registerExportHandlers,
+  resolveDefaultExportDirectory
+} from './export'
 import type { IpcHandleRegistrar } from './lazy-ipc-handle-group'
 
 type RegisteredHandler = (event: unknown, args: unknown) => Promise<unknown>
@@ -52,6 +74,11 @@ describe('registerExportHandlers', () => {
   beforeEach(() => {
     vi.clearAllMocks()
     handlers.clear()
+    mockGetPath.mockImplementation((name: string) =>
+      name === 'downloads' ? '/Users/tester/Downloads' : '/Users/tester'
+    )
+    mockMkdir.mockResolvedValue(undefined)
+    mockWriteClipboardPng.mockResolvedValue(undefined)
     const registrar: IpcHandleRegistrar = {
       handle: (channel, listener) => {
         handlers.set(channel, (event, args) =>
@@ -70,23 +97,28 @@ describe('registerExportHandlers', () => {
     expect(handlers.has('export:html-to-png')).toBe(true)
   })
 
+  it('resolves the dedicated export directory under Downloads', () => {
+    expect(resolveDefaultExportDirectory()).toBe(
+      path.join('/Users/tester/Downloads', DEFAULT_EXPORT_DIR_NAME)
+    )
+  })
+
   it('rejects blank html with noContent errorCode', async () => {
     const handler = handlers.get('export:html-to-png')!
     const result = await handler(createFakeEvent(), { html: '   ', title: 'Reply' })
     expect(result).toMatchObject({ success: false, errorCode: 'noContent' })
     expect(mockHtmlToPng).not.toHaveBeenCalled()
+    expect(mockWriteClipboardPng).not.toHaveBeenCalled()
   })
 
-  it('exports PNG with sanitized filename and PNG filter', async () => {
+  it('copies PNG to clipboard by default without opening a save dialog', async () => {
     const pngBytes = Buffer.from([137, 80, 78, 71])
     mockHtmlToPng.mockResolvedValue(pngBytes)
-    mockShowSaveDialog.mockResolvedValue({ canceled: false, filePath: '/tmp/my_reply.png' })
-    mockWriteFile.mockResolvedValue(undefined)
 
     const handler = handlers.get('export:html-to-png')!
     const result = await handler(createFakeEvent(), {
       html: '<html><body>Hi</body></html>',
-      title: 'fix: a/b*c',
+      title: 'reply',
       width: 760
     })
 
@@ -95,15 +127,39 @@ describe('registerExportHandlers', () => {
       { width: 760 },
       expect.any(AbortSignal)
     )
-    expect(mockShowSaveDialog).toHaveBeenCalledWith({
-      defaultPath: 'fix_ a_b_c.png',
-      filters: [{ name: 'PNG', extensions: ['png'] }]
-    })
-    expect(mockWriteFile).toHaveBeenCalledWith('/tmp/my_reply.png', pngBytes)
-    expect(result).toEqual({ success: true, filePath: '/tmp/my_reply.png' })
+    expect(mockWriteClipboardPng).toHaveBeenCalledWith(pngBytes)
+    expect(mockShowSaveDialog).not.toHaveBeenCalled()
+    expect(result).toEqual({ success: true, destination: 'clipboard' })
   })
 
-  it('returns cancelled when the user dismisses the save dialog', async () => {
+  it('saves PNG to the dedicated export directory when destination is file', async () => {
+    const pngBytes = Buffer.from([137, 80, 78, 71])
+    const expectedDir = path.join('/Users/tester/Downloads', DEFAULT_EXPORT_DIR_NAME)
+    const expectedFile = path.join(expectedDir, 'fix_ a_b_c.png')
+    mockHtmlToPng.mockResolvedValue(pngBytes)
+    mockShowSaveDialog.mockResolvedValue({ canceled: false, filePath: expectedFile })
+    mockWriteFile.mockResolvedValue(undefined)
+
+    const handler = handlers.get('export:html-to-png')!
+    const result = await handler(createFakeEvent(), {
+      html: '<html><body>Hi</body></html>',
+      title: 'fix: a/b*c',
+      width: 760,
+      destination: 'file'
+    })
+
+    expect(mockMkdir).toHaveBeenCalledWith(expectedDir, { recursive: true })
+    expect(mockShowSaveDialog).toHaveBeenCalledWith({
+      defaultPath: expectedFile,
+      filters: [{ name: 'PNG', extensions: ['png'] }]
+    })
+    expect(mockWriteFile).toHaveBeenCalledWith(expectedFile, pngBytes)
+    expect(mockWriteClipboardPng).not.toHaveBeenCalled()
+    expect(result).toEqual({ success: true, destination: 'file', filePath: expectedFile })
+  })
+
+  it('saves PDF into the dedicated export directory and returns cancelled on dismiss', async () => {
+    const expectedDir = path.join('/Users/tester/Downloads', DEFAULT_EXPORT_DIR_NAME)
     mockHtmlToPdf.mockResolvedValue(Buffer.from('%PDF'))
     mockShowSaveDialog.mockResolvedValue({ canceled: true, filePath: undefined })
 
@@ -113,6 +169,11 @@ describe('registerExportHandlers', () => {
       title: 'summary'
     })
 
+    expect(mockMkdir).toHaveBeenCalledWith(expectedDir, { recursive: true })
+    expect(mockShowSaveDialog).toHaveBeenCalledWith({
+      defaultPath: path.join(expectedDir, 'summary.pdf'),
+      filters: [{ name: 'PDF', extensions: ['pdf'] }]
+    })
     expect(result).toEqual({ success: false, cancelled: true })
     expect(mockWriteFile).not.toHaveBeenCalled()
   })

@@ -11,6 +11,13 @@ export type PdfExportResult =
   | { success: true; filePath: string }
   | { success: false; cancelled?: boolean; error?: string; errorCode?: string }
 
+export type PngExportDestination = 'clipboard' | 'file'
+
+export type PngExportResult =
+  | { success: true; destination: 'clipboard' }
+  | { success: true; destination: 'file'; filePath: string }
+  | { success: false; cancelled?: boolean; error?: string; errorCode?: string }
+
 export function pdfExportFailure(errorCode: PdfExportFailureCode): {
   success: false
   error: string

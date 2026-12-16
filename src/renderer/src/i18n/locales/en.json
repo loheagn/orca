@@ -23745,8 +23745,11 @@
       },
       "share": {
         "action": "Share",
+        "copyPng": "Copy as PNG",
+        "savePng": "Save as PNG",
         "exportPdf": "Export as PDF",
-        "exportPng": "Export as PNG",
+        "copyingPng": "Copying PNG…",
+        "copiedPng": "Copied PNG to clipboard",
         "exportingPdf": "Exporting PDF…",
         "exportingPng": "Exporting PNG…",
         "exportedTo": "Exported to {{value0}}",

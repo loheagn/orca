@@ -3,7 +3,8 @@ import type { PathExistenceResult } from '../../../shared/file-access/path-exist
 import type { PathStat } from '../../../shared/file-access/path-stat'
 import type { RuntimeFileReadChunkResult } from '../../../shared/file-content/runtime-file-read'
 import type { SearchOptions, SearchResult } from '../../../shared/file-search/code-search-types'
-import type { PdfExportResult } from '../../../shared/document-preview/pdf-export-failure-copy'
+import type { ExportApi } from '../document-preview/export-api'
+export type { ExportApi }
 import type { DirEntry } from '../../../shared/file-listing/directory-entry'
 import type {
   FsChangedPayload,
@@ -50,11 +51,6 @@ import type {
   PrepareDroppedPathsRequest,
   PreparedDroppedPaths
 } from '../../../shared/file-import/native-file-drop-preparation'
-
-export type ExportApi = {
-  htmlToPdf: (args: { html: string; title: string }) => Promise<PdfExportResult>
-  htmlToPng: (args: { html: string; title: string; width?: number }) => Promise<PdfExportResult>
-}
 
 export type FilesystemApi = {
   fs: {

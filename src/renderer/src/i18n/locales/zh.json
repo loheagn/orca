@@ -22403,8 +22403,11 @@
       },
       "share": {
         "action": "分享",
+        "copyPng": "复制为 PNG",
+        "savePng": "下载为 PNG",
         "exportPdf": "导出为 PDF",
-        "exportPng": "导出为 PNG",
+        "copyingPng": "正在复制 PNG…",
+        "copiedPng": "已复制 PNG 到剪贴板",
         "exportingPdf": "正在导出 PDF…",
         "exportingPng": "正在导出 PNG…",
         "exportedTo": "已导出至 {{value0}}",

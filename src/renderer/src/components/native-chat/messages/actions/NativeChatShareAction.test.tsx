@@ -17,7 +17,11 @@ beforeEach(() => {
   vi.clearAllMocks()
   vi.mocked(isWebClientLocation).mockReturnValue(false)
   mockHtmlToPdf.mockResolvedValue({ success: true, filePath: '/tmp/reply.pdf' })
-  mockHtmlToPng.mockResolvedValue({ success: true, filePath: '/tmp/reply.png' })
+  mockHtmlToPng.mockImplementation(async (args: { destination?: 'clipboard' | 'file' }) =>
+    args.destination === 'file'
+      ? { success: true, destination: 'file', filePath: '/tmp/reply.png' }
+      : { success: true, destination: 'clipboard' }
+  )
   Object.defineProperty(window, 'api', {
     configurable: true,
     writable: true,
@@ -53,7 +57,7 @@ describe('NativeChatShareAction', () => {
     expect(container.firstChild).toBeNull()
   })
 
-  it('opens the share menu and exports PDF or PNG via window.api.export', async () => {
+  it('copies PNG by default, and supports saving PNG or exporting PDF to file', async () => {
     const user = userEvent.setup()
     const body = createExportBody()
     const activeStates: boolean[] = []
@@ -73,25 +77,38 @@ describe('NativeChatShareAction', () => {
     const shareButton = screen.getByRole('button', { name: 'Share' })
     await user.click(shareButton)
 
-    const pdfItem = await screen.findByRole('menuitem', { name: 'Export as PDF' })
-    expect(screen.getByRole('menuitem', { name: 'Export as PNG' })).toBeTruthy()
+    const copyPngItem = await screen.findByRole('menuitem', { name: 'Copy as PNG' })
+    expect(screen.getByRole('menuitem', { name: 'Save as PNG' })).toBeTruthy()
+    expect(screen.getByRole('menuitem', { name: 'Export as PDF' })).toBeTruthy()
     expect(activeStates).toContain(true)
 
+    await user.click(copyPngItem)
+    await waitFor(() => expect(mockHtmlToPng).toHaveBeenCalledTimes(1))
+    expect(mockHtmlToPng).toHaveBeenLastCalledWith({
+      title: 'Reply body',
+      html: expect.stringContaining('Reply body'),
+      width: 760,
+      destination: 'clipboard'
+    })
+
+    await user.click(shareButton)
+    const savePngItem = await screen.findByRole('menuitem', { name: 'Save as PNG' })
+    await user.click(savePngItem)
+    await waitFor(() => expect(mockHtmlToPng).toHaveBeenCalledTimes(2))
+    expect(mockHtmlToPng).toHaveBeenLastCalledWith({
+      title: 'Reply body',
+      html: expect.stringContaining('Reply body'),
+      width: 760,
+      destination: 'file'
+    })
+
+    await user.click(shareButton)
+    const pdfItem = await screen.findByRole('menuitem', { name: 'Export as PDF' })
     await user.click(pdfItem)
     await waitFor(() => expect(mockHtmlToPdf).toHaveBeenCalledTimes(1))
     expect(mockHtmlToPdf).toHaveBeenCalledWith({
       title: 'Reply body',
       html: expect.stringContaining('Reply body')
-    })
-
-    await user.click(shareButton)
-    const pngItem = await screen.findByRole('menuitem', { name: 'Export as PNG' })
-    await user.click(pngItem)
-    await waitFor(() => expect(mockHtmlToPng).toHaveBeenCalledTimes(1))
-    expect(mockHtmlToPng).toHaveBeenCalledWith({
-      title: 'Reply body',
-      html: expect.stringContaining('Reply body'),
-      width: 760
     })
   })
 })

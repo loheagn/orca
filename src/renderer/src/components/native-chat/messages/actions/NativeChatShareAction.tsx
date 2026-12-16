@@ -1,15 +1,17 @@
 import { useCallback, useEffect, useState } from 'react'
-import { FileText, Image as ImageIcon, Loader2, Share2 } from 'lucide-react'
+import { Download, FileText, Image as ImageIcon, Loader2, Share2 } from 'lucide-react'
 import { isWebClientLocation } from '@/app-shell/platform/web-client-location'
 import {
   DropdownMenu,
   DropdownMenuContent,
   DropdownMenuItem,
+  DropdownMenuSeparator,
   DropdownMenuTrigger
 } from '@/components/ui/dropdown-menu'
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip'
 import { useTranslate } from '@/i18n/use-translate'
 import { cn } from '@/lib/class-names'
+import type { PngExportDestination } from '../../../../../../shared/document-preview/pdf-export-failure-copy'
 import { useNativeChatMessageTimeLabel } from '../rows/NativeChatMessageTimestamp'
 import { exportNativeChatReply } from './export-native-chat-reply'
 import type { NativeChatReplyExportFormat } from './native-chat-reply-export-html'
@@ -25,7 +27,7 @@ async function runReplyExport(
   }
 }
 
-/** Share button in a reply's action bar: exports this single reply as PDF or PNG. */
+/** Share button in a reply's action bar: copies PNG by default, or saves PNG / PDF locally. */
 export function NativeChatShareAction({
   getExportRoot,
   markdown,
@@ -57,7 +59,7 @@ export function NativeChatShareAction({
   }, [active, onActiveChange])
 
   const handleExport = useCallback(
-    async (format: NativeChatReplyExportFormat) => {
+    async (format: NativeChatReplyExportFormat, pngDestination?: PngExportDestination) => {
       if (exporting) {
         return
       }
@@ -68,6 +70,7 @@ export function NativeChatShareAction({
           root: getExportRoot(),
           markdown,
           format,
+          pngDestination,
           timestamp,
           timestampLabel,
           author
@@ -115,20 +118,30 @@ export function NativeChatShareAction({
         <DropdownMenuItem
           disabled={exporting}
           onSelect={() => {
+            void handleExport('png', 'clipboard')
+          }}
+        >
+          <ImageIcon className="size-3.5" />
+          <span>{t('components.native-chat.share.copyPng', 'Copy as PNG')}</span>
+        </DropdownMenuItem>
+        <DropdownMenuItem
+          disabled={exporting}
+          onSelect={() => {
+            void handleExport('png', 'file')
+          }}
+        >
+          <Download className="size-3.5" />
+          <span>{t('components.native-chat.share.savePng', 'Save as PNG')}</span>
+        </DropdownMenuItem>
+        <DropdownMenuSeparator />
+        <DropdownMenuItem
+          disabled={exporting}
+          onSelect={() => {
             void handleExport('pdf')
           }}
         >
           <FileText className="size-3.5" />
           <span>{t('components.native-chat.share.exportPdf', 'Export as PDF')}</span>
-        </DropdownMenuItem>
-        <DropdownMenuItem
-          disabled={exporting}
-          onSelect={() => {
-            void handleExport('png')
-          }}
-        >
-          <ImageIcon className="size-3.5" />
-          <span>{t('components.native-chat.share.exportPng', 'Export as PNG')}</span>
         </DropdownMenuItem>
       </DropdownMenuContent>
     </DropdownMenu>
