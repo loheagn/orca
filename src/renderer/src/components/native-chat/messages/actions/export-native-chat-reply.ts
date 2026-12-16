@@ -4,6 +4,8 @@ import { pdfExportErrorText } from '@/components/editor/markdown/export/pdf-expo
 import type { PngExportDestination } from '../../../../../../shared/document-preview/pdf-export-failure-copy'
 import { getNativeChatReplyExportPayload } from './native-chat-reply-export-extract'
 import type { NativeChatReplyExportFormat } from './native-chat-reply-export-html'
+import { buildNativeChatConversationExportPayload } from './native-chat-conversation-export-html'
+import type { ExportableConversationTurn } from './native-chat-conversation-export-turns'
 
 const REPLY_PNG_EXPORT_WIDTH = 760
 
@@ -17,17 +19,12 @@ function formatExportError(
   return pdfExportErrorText(result)
 }
 
-/** Export a rendered assistant reply DOM subtree as PDF (file) or PNG (clipboard by default, or file). */
-export async function exportNativeChatReply(options: {
-  root: HTMLElement | null
-  markdown: string
+async function runExportBridge(options: {
   format: NativeChatReplyExportFormat
   pngDestination?: PngExportDestination
-  timestamp?: number | null
-  timestampLabel?: string | null
-  author?: string
-}): Promise<void> {
-  const { format } = options
+  buildPayload: () => Promise<{ title: string; html: string } | null>
+}): Promise<boolean> {
+  const { format, buildPayload } = options
   const pngDestination: PngExportDestination = options.pngDestination ?? 'clipboard'
   const loadingMessage =
     format === 'pdf'
@@ -38,12 +35,12 @@ export async function exportNativeChatReply(options: {
   const toastId = toast.loading(loadingMessage)
 
   try {
-    const payload = await getNativeChatReplyExportPayload(options)
+    const payload = await buildPayload()
     if (!payload) {
       toast.error(translate('editor.pdfExport.errors.noContent', 'No content to export'), {
         id: toastId
       })
-      return
+      return false
     }
 
     if (format === 'pdf') {
@@ -58,14 +55,14 @@ export async function exportNativeChatReply(options: {
           }),
           { id: toastId }
         )
-        return
+        return true
       }
       if (result.cancelled) {
         toast.dismiss(toastId)
-        return
+        return false
       }
       toast.error(formatExportError(format, result), { id: toastId })
-      return
+      return false
     }
 
     const result = await window.api.export.htmlToPng({
@@ -89,18 +86,62 @@ export async function exportNativeChatReply(options: {
           { id: toastId }
         )
       }
-      return
+      return true
     }
     if (result.cancelled) {
       toast.dismiss(toastId)
-      return
+      return false
     }
     toast.error(formatExportError(format, result), { id: toastId })
+    return false
   } catch (error) {
     const fallback =
       format === 'pdf'
         ? translate('components.native-chat.share.exportPdfFailed', 'Failed to export PDF')
         : translate('components.native-chat.share.exportPngFailed', 'Failed to export PNG')
     toast.error(error instanceof Error ? error.message : fallback, { id: toastId })
+    return false
   }
+}
+
+/** Export a rendered assistant reply DOM subtree as PDF (file) or PNG (clipboard by default, or file). */
+export async function exportNativeChatReply(options: {
+  root: HTMLElement | null
+  markdown: string
+  format: NativeChatReplyExportFormat
+  pngDestination?: PngExportDestination
+  timestamp?: number | null
+  timestampLabel?: string | null
+  author?: string
+}): Promise<boolean> {
+  return runExportBridge({
+    format: options.format,
+    pngDestination: options.pngDestination,
+    buildPayload: () => getNativeChatReplyExportPayload(options)
+  })
+}
+
+/** Export one or more selected conversation turns as PDF or PNG. */
+export async function exportNativeChatConversationTurns(options: {
+  turns: readonly ExportableConversationTurn[]
+  format: NativeChatReplyExportFormat
+  pngDestination?: PngExportDestination
+  agentLabel: string
+  userLabel: string
+  summaryLabel: string
+  locale?: string
+}): Promise<boolean> {
+  return runExportBridge({
+    format: options.format,
+    pngDestination: options.pngDestination,
+    buildPayload: async () =>
+      buildNativeChatConversationExportPayload({
+        turns: options.turns,
+        format: options.format,
+        agentLabel: options.agentLabel,
+        userLabel: options.userLabel,
+        summaryLabel: options.summaryLabel,
+        locale: options.locale
+      })
+  })
 }

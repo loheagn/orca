@@ -155,6 +155,7 @@ export function NativeChatAssistantMessageRow({
           share={
             <NativeChatShareAction
               getExportRoot={getExportRoot}
+              messageId={message.id}
               markdown={words}
               timestamp={message.timestamp}
               author={props.agentName}

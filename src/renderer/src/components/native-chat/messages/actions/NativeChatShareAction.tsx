@@ -1,5 +1,12 @@
 import { useCallback, useEffect, useState } from 'react'
-import { Download, FileText, Image as ImageIcon, Loader2, Share2 } from 'lucide-react'
+import {
+  Download,
+  FileText,
+  Image as ImageIcon,
+  Loader2,
+  MessagesSquare,
+  Share2
+} from 'lucide-react'
 import { isWebClientLocation } from '@/app-shell/platform/web-client-location'
 import {
   DropdownMenu,
@@ -15,6 +22,7 @@ import type { PngExportDestination } from '../../../../../../shared/document-pre
 import { useNativeChatMessageTimeLabel } from '../rows/NativeChatMessageTimestamp'
 import { exportNativeChatReply } from './export-native-chat-reply'
 import type { NativeChatReplyExportFormat } from './native-chat-reply-export-html'
+import { useNativeChatConversationExport } from './native-chat-conversation-export-context'
 
 async function runReplyExport(
   options: Parameters<typeof exportNativeChatReply>[0],
@@ -30,6 +38,7 @@ async function runReplyExport(
 /** Share button in a reply's action bar: copies PNG by default, or saves PNG / PDF locally. */
 export function NativeChatShareAction({
   getExportRoot,
+  messageId,
   markdown,
   timestamp,
   author,
@@ -37,6 +46,7 @@ export function NativeChatShareAction({
   className
 }: {
   getExportRoot: () => HTMLElement | null
+  messageId?: string
   markdown: string
   timestamp: number | null
   author?: string
@@ -45,6 +55,7 @@ export function NativeChatShareAction({
 }): React.JSX.Element | null {
   const t = useTranslate()
   const timestampLabel = useNativeChatMessageTimeLabel(timestamp)
+  const conversationExport = useNativeChatConversationExport()
   const [menuOpen, setMenuOpen] = useState(false)
   const [exporting, setExporting] = useState(false)
 
@@ -143,6 +154,21 @@ export function NativeChatShareAction({
           <FileText className="size-3.5" />
           <span>{t('components.native-chat.share.exportPdf', 'Export as PDF')}</span>
         </DropdownMenuItem>
+        {conversationExport ? (
+          <>
+            <DropdownMenuSeparator />
+            <DropdownMenuItem
+              disabled={exporting}
+              onSelect={() => {
+                setMenuOpen(false)
+                conversationExport.open(messageId)
+              }}
+            >
+              <MessagesSquare className="size-3.5" />
+              <span>{t('components.native-chat.share.moreTurns', 'More turns…')}</span>
+            </DropdownMenuItem>
+          </>
+        ) : null}
       </DropdownMenuContent>
     </DropdownMenu>
   )

@@ -4,6 +4,10 @@ import userEvent from '@testing-library/user-event'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { TooltipProvider } from '@/components/ui/tooltip'
 import { isWebClientLocation } from '@/app-shell/platform/web-client-location'
+import {
+  createNativeChatConversationExportController,
+  NativeChatConversationExportContext
+} from './native-chat-conversation-export-context'
 import { NativeChatShareAction } from './NativeChatShareAction'
 
 vi.mock('@/app-shell/platform/web-client-location', () => ({
@@ -110,5 +114,29 @@ describe('NativeChatShareAction', () => {
       title: 'Reply body',
       html: expect.stringContaining('Reply body')
     })
+  })
+
+  it('offers More turns when conversation export context is provided', async () => {
+    const user = userEvent.setup()
+    const controller = createNativeChatConversationExportController()
+    const openSpy = vi.spyOn(controller, 'open')
+
+    render(
+      <TooltipProvider>
+        <NativeChatConversationExportContext.Provider value={controller}>
+          <NativeChatShareAction
+            getExportRoot={() => createExportBody()}
+            messageId="msg-42"
+            markdown="Reply body"
+            timestamp={1_700_000_000_000}
+          />
+        </NativeChatConversationExportContext.Provider>
+      </TooltipProvider>
+    )
+
+    await user.click(screen.getByRole('button', { name: 'Share' }))
+    const moreItem = await screen.findByRole('menuitem', { name: 'More turns…' })
+    await user.click(moreItem)
+    expect(openSpy).toHaveBeenCalledWith('msg-42')
   })
 })
